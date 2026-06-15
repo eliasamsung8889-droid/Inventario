@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Inventario de Repuestos</title>
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    margin:20px;
+    background:#f5f5f5;
+}
+
+#inventario{
+    display:none;
+}
+
+input{
+    padding:8px;
+    margin:4px;
+}
+
+button{
+    padding:8px 12px;
+    cursor:pointer;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    background:white;
+    margin-top:15px;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:left;
+}
+
+th{
+    background:#007bff;
+    color:white;
+}
+
+img{
+    border-radius:5px;
+}
+
+</style>
+</head>
+<body>
+
+<div id="login">
+
+<h2>Inicio de Sesión</h2>
+
+<input
+type="text"
+id="usuario"
+placeholder="Usuario">
+
+<input
+type="password"
+id="clave"
+placeholder="Contraseña">
+
+<button onclick="iniciarSesion()">
+Ingresar
+</button>
+
+<p id="mensaje"></p>
+
+</div>
+
+<div id="inventario">
+
+<h2>Inventario de Repuestos</h2>
+
+<p>
+Rol:
+<b id="rolActual"></b>
+</p>
+
+<input
+type="text"
+id="buscar"
+placeholder="Buscar..."
+onkeyup="buscarRepuesto()">
+
+<hr>
+
+<div id="formulario">
+
+<input
+type="text"
+id="codigo"
+placeholder="Código">
+
+<input
+type="text"
+id="nombre"
+placeholder="Nombre">
+
+<input
+type="number"
+id="cantidad"
+placeholder="Cantidad">
+
+<button onclick="agregarRepuesto()">
+Agregar
+</button>
+
+</div>
+
+<table>
+
+<thead>
+
+<tr>
+<th>Código</th>
+<th>Repuesto</th>
+<th>Cantidad</th>
+<th>Foto</th>
+<th>Eliminar</th>
+</tr>
+
+</thead>
+
+<tbody id="tablaInventario">
+
+</tbody>
+
+</table>
+
+</div>
+
+<!-- Cámara oculta -->
+
+<input
+type="file"
+id="camara"
+accept="image/*"
+capture="environment"
+style="display:none"
+onchange="procesarImagen(event)">
+
+<script>
+
+let rol="";
+let filaActual=null;
+
+const usuarios=[
+
+{
+usuario:"admin",
+clave:"12345",
+rol:"Administrador"
+},
+
+{
+usuario:"consulta",
+clave:"12345",
+rol:"Usuario"
+}
+
+];
+
+function iniciarSesion(){
+
+let usuario=document.getElementById("usuario").value;
+let clave=document.getElementById("clave").value;
+
+let encontrado=usuarios.find(
+u=>u.usuario===usuario &&
+u.clave===clave
+);
+
+if(encontrado){
+
+rol=encontrado.rol;
+
+document.getElementById("login").style.display="none";
+
+document.getElementById("inventario").style.display="block";
+
+document.getElementById("rolActual").textContent=rol;
+
+if(rol!=="Administrador"){
+document.getElementById("formulario").style.display="none";
+}
+
+}else{
+
+document.getElementById("mensaje").textContent=
+"Usuario o contraseña incorrectos";
+
+}
+
+}
+
+function agregarRepuesto(){
+
+if(rol!=="Administrador"){
+alert("Sin permisos");
+return;
+}
+
+let codigo=document.getElementById("codigo").value.trim();
+let nombre=document.getElementById("nombre").value.trim();
+let cantidad=document.getElementById("cantidad").value.trim();
+
+if(!codigo || !nombre || !cantidad){
+
+alert("Complete todos los campos");
+return;
+
+}
+
+let tabla=document.getElementById("tablaInventario");
+
+let fila=tabla.insertRow();
+
+fila.innerHTML=`
+<td>${codigo}</td>
+<td>${nombre}</td>
+<td>${cantidad}</td>
+
+<td class="fotoCelda">
+<button onclick="abrirCamaraFila(this)">
+📷 Foto
+</button>
+</td>
+
+<td>
+<button onclick="eliminar(this)">
+🗑 Eliminar
+</button>
+</td>
+`;
+
+document.getElementById("codigo").value="";
+document.getElementById("nombre").value="";
+document.getElementById("cantidad").value="";
+
+document.getElementById("codigo").focus();
+
+}
+
+function abrirCamaraFila(boton){
+
+filaActual=boton.closest("tr");
+
+document.getElementById("camara").click();
+
+}
+
+function procesarImagen(event){
+
+const archivo=event.target.files[0];
+
+if(!archivo || !filaActual){
+return;
+}
+
+const lector=new FileReader();
+
+lector.onload=function(e){
+
+filaActual.querySelector(".fotoCelda").innerHTML=
+`<img src="${e.target.result}"
+width="120"
+height="90">`;
+
+};
+
+lector.readAsDataURL(archivo);
+
+}
+
+function eliminar(btn){
+
+if(rol!=="Administrador"){
+alert("Sin permisos");
+return;
+}
+
+btn.closest("tr").remove();
+
+}
+
+function buscarRepuesto(){
+
+let filtro=
+document.getElementById("buscar")
+.value
+.toUpperCase();
+
+let filas=
+document.querySelectorAll(
+"#tablaInventario tr"
+);
+
+filas.forEach(fila=>{
+
+let codigo=
+fila.cells[0]
+.textContent
+.toUpperCase();
+
+let nombre=
+fila.cells[1]
+.textContent
+.toUpperCase();
+
+if(
+codigo.includes(filtro) ||
+nombre.includes(filtro)
+){
+fila.style.display="";
+}else{
+fila.style.display="none";
+}
+
+});
+
+}
+
+</script>
+
+</body>
+</html>
